@@ -218,7 +218,7 @@ export function renderSettings(model: Model, state: AppState): HTMLElement {
   const person = model.person ?? '';
   const leave = async () => {
     const confirmed = await confirmDialog({
-      title: 'Wylogować to urządzenie?',
+      title: 'Wylogować się na tym urządzeniu?',
       text: 'Aby wrócić, trzeba będzie ponownie wpisać kod mieszkania.',
       confirmLabel: 'Wyloguj',
     });
@@ -268,7 +268,7 @@ export function renderSettings(model: Model, state: AppState): HTMLElement {
               variant: 'soft',
               onclick: () => void installApp(),
             }),
-          button('Wyloguj to urządzenie', {
+          button('Wyloguj się na tym urządzeniu', {
             variant: 'danger',
             onclick: () => void leave(),
           }),
@@ -282,8 +282,8 @@ export function renderSettings(model: Model, state: AppState): HTMLElement {
         h(
           'p',
           {class: cx('px-1 text-sm', MUTED)},
-          'Przypomnienia milkną, gdy oznaczysz zadanie jako przyjęte ' +
-            'albo zrobione.',
+          'Gdy oznaczysz zadanie jako przyjęte lub zrobione, nie dostaniesz ' +
+            'już o nim przypomnień.',
         ),
       ),
     ),
