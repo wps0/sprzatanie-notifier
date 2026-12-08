@@ -5,13 +5,20 @@ import {getModel, onChange, start} from './app.ts';
 import {MUTED} from './components.ts';
 import type {IconName} from './dom.ts';
 import {cx, h, icon} from './dom.ts';
-import {animate, prefersReducedMotion, TOAST_IN_MS} from './motion.ts';
+import {
+  animate,
+  prefersReducedMotion,
+  TAB_SLIDE_MS,
+  TOAST_IN_MS,
+  trigger,
+} from './motion.ts';
+import {renderHistory} from './views/history.ts';
 import {onboardingStep, renderOnboarding} from './views/onboarding.ts';
 import {renderSchedule} from './views/schedule.ts';
 import {renderSettings} from './views/settings.ts';
 import {renderToday} from './views/today.ts';
 
-type Route = 'today' | 'schedule' | 'settings';
+type Route = 'today' | 'schedule' | 'history' | 'settings';
 
 const TABS: ReadonlyArray<{
   route: Route;
@@ -21,6 +28,7 @@ const TABS: ReadonlyArray<{
 }> = [
   {route: 'today', href: '#/', label: 'Ten tydzień', icon: 'today'},
   {route: 'schedule', href: '#/schedule', label: 'Grafik', icon: 'schedule'},
+  {route: 'history', href: '#/history', label: 'Historia', icon: 'history'},
   {
     route: 'settings',
     href: '#/settings',
@@ -34,7 +42,79 @@ function currentRoute(): Route {
   return TABS.find(tab => tab.href === `#${path}`)?.route ?? 'today';
 }
 
+/** The tab the highlight comes from and the tab it is on. */
+let shownTab = {from: -1, to: -1};
+
+/**
+ * The bottom navigation. Only the highlight moves when the tab changes: it
+ * slides under the labels, which stay put and change colour as it passes.
+ */
 function tabBar(active: Route): HTMLElement {
+  const index = TABS.findIndex(tab => tab.route === active);
+  if (index !== shownTab.to) {
+    const from = shownTab.to < 0 ? index : shownTab.to;
+    shownTab = {from, to: index};
+    if (from !== index) trigger('tab-switch');
+  }
+  const indicator = h('span', {
+    class: cx(
+      'tab-indicator rounded-full bg-stone-900 shadow-sm dark:bg-white',
+    ),
+    'aria-hidden': 'true',
+  });
+  indicator.style.setProperty('--tab-index', String(index));
+  indicator.style.setProperty('--tab-from', String(shownTab.from));
+  animate(
+    indicator,
+    'tab-switch',
+    'motion-safe:animate-tab-slide',
+    TAB_SLIDE_MS,
+  );
+
+  const list = h(
+    'ul',
+    {
+      class: cx(
+        'tab-bar relative mx-auto flex max-w-md gap-1 rounded-full bg-white/85',
+        'p-1.5 lg:max-w-lg',
+        'shadow-xl shadow-stone-900/10 ring-1 ring-stone-200/80',
+        'backdrop-blur-xl dark:bg-stone-900/85 dark:ring-stone-800',
+      ),
+    },
+    indicator,
+    ...TABS.map((tab, i) => {
+      const selected = i === index;
+      const link = h(
+        'a',
+        {
+          href: tab.href,
+          'aria-current': selected && 'page',
+          class: cx(
+            'relative flex min-h-12 flex-col items-center justify-center',
+            'gap-0.5 rounded-full font-semibold whitespace-nowrap',
+            // Four labels fit one line each, down to 320 px wide phones.
+            'text-[0.6875rem] min-[400px]:text-xs',
+            selected ? 'text-white dark:text-stone-900' : MUTED,
+          ),
+        },
+        icon(tab.icon, 'size-5'),
+        tab.label,
+      );
+      if (selected) {
+        animate(link, 'tab-switch', 'motion-safe:animate-tab-on', TAB_SLIDE_MS);
+      } else if (i === shownTab.from) {
+        animate(
+          link,
+          'tab-switch',
+          'motion-safe:animate-tab-off',
+          TAB_SLIDE_MS,
+        );
+      }
+      return h('li', {class: 'flex-1'}, link);
+    }),
+  );
+  list.style.setProperty('--tab-count', String(TABS.length));
+
   return h(
     'nav',
     {
@@ -45,42 +125,7 @@ function tabBar(active: Route): HTMLElement {
       ),
       'aria-label': 'Główna nawigacja',
     },
-    h(
-      'ul',
-      {
-        class: cx(
-          'mx-auto flex max-w-md gap-1 rounded-full bg-white/85 p-1.5 lg:max-w-lg',
-          'shadow-xl shadow-stone-900/10 ring-1 ring-stone-200/80',
-          'backdrop-blur-xl dark:bg-stone-900/85 dark:ring-stone-800',
-        ),
-      },
-      ...TABS.map(tab => {
-        const selected = tab.route === active;
-        return h(
-          'li',
-          {class: 'flex-1'},
-          h(
-            'a',
-            {
-              href: tab.href,
-              'aria-current': selected && 'page',
-              class: cx(
-                'flex min-h-12 flex-col items-center justify-center gap-0.5',
-                'rounded-full text-xs font-semibold transition',
-                selected
-                  ? cx(
-                      'bg-stone-900 text-white dark:bg-white dark:text-stone-900',
-                      '[view-transition-name:active-tab]',
-                    )
-                  : MUTED,
-              ),
-            },
-            icon(tab.icon, 'size-5'),
-            tab.label,
-          ),
-        );
-      }),
-    ),
+    list,
   );
 }
 
@@ -197,9 +242,11 @@ function paint(): void {
     const view =
       route === 'schedule'
         ? renderSchedule(model, model.state, render)
-        : route === 'settings'
-          ? renderSettings(model, model.state)
-          : renderToday(model, model.state);
+        : route === 'history'
+          ? renderHistory(model, model.state, render)
+          : route === 'settings'
+            ? renderSettings(model, model.state)
+            : renderToday(model, model.state);
     children.push(h('main', {class: PAGE}, view), tabBar(route));
   }
   if (model.toast) children.push(toast(model.toast));

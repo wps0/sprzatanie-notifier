@@ -76,6 +76,11 @@ export interface AppState {
     readonly url: string;
   };
   readonly statuses: readonly TaskStatusEntry[];
+  /**
+   * `statuses` covers weeks starting on or after this date. Older weeks have
+   * no data, which must not be read as "not done".
+   */
+  readonly statusesSince: string;
   readonly vapidPublicKey: string;
   readonly defaultRules: readonly ReminderRule[];
 }
