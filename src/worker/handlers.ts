@@ -32,7 +32,8 @@ import {
 } from './store.ts';
 import {pushToDevices} from './tick.ts';
 
-const STATUS_HISTORY_DAYS = 56;
+/** About half a year of task statuses, for the history view. */
+const STATUS_HISTORY_DAYS = 182;
 const EMPTY_SCHEDULE: Schedule = {
   tasks: [],
   people: [],
@@ -88,11 +89,15 @@ function today(env: Env, deps: Deps): string {
   return localParts(deps.now(), timeZoneOf(env)).date;
 }
 
+function statusesSince(env: Env, deps: Deps): string {
+  return addDays(today(env, deps), -STATUS_HISTORY_DAYS);
+}
+
 async function recentStatuses(
   env: Env,
   deps: Deps,
 ): Promise<TaskStatusEntry[]> {
-  return listStatuses(env.DB, addDays(today(env, deps), -STATUS_HISTORY_DAYS));
+  return listStatuses(env.DB, statusesSince(env, deps));
 }
 
 /** `GET /api/state`. Loads the schedule first if there is none yet. */
@@ -116,6 +121,7 @@ export async function getState(env: Env, deps: Deps): Promise<AppState> {
       url: env.SHEET_URL,
     },
     statuses: await recentStatuses(env, deps),
+    statusesSince: statusesSince(env, deps),
     vapidPublicKey: env.VAPID_PUBLIC_KEY,
     defaultRules: DEFAULT_RULES,
   };

@@ -48,6 +48,7 @@ test('state carries the schedule, the date in the flat and the keys', async () =
   assert.equal(body.vapidPublicKey, h.env.VAPID_PUBLIC_KEY);
   assert.equal(body.defaultRules.length, 3);
   assert.deepEqual(body.statuses, []);
+  assert.equal(body.statusesSince, '2026-05-18', 'half a year of history');
 });
 
 test('an unreadable sheet never replaces the last good schedule', async () => {
