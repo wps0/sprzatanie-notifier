@@ -19,6 +19,7 @@ export interface Animatable {
 export const POP_MS = 450;
 export const TOAST_IN_MS = 280;
 export const GROW_MS = 700;
+export const TAB_SLIDE_MS = 380;
 
 /** Name of the animation shown when a task is marked done. */
 export function doneKey(weekStart: string, taskKey: string): string {
