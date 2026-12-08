@@ -351,7 +351,7 @@ function everyoneList(model: Model, state: AppState, week: Week) {
     const markDone = async () => {
       const confirmed = await confirmDialog({
         title: 'Oznaczyć jako zrobione?',
-        text: `${capitalize(task.title)} — za: ${person}.`,
+        text: `${capitalize(task.title)} — to zadanie ma w tym tygodniu ${person}.`,
         confirmLabel: 'Zrobione',
       });
       if (confirmed) void setTaskStatus(week.start, task.key, 'done');
