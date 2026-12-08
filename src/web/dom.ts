@@ -72,6 +72,7 @@ const ICON_PATHS = {
   plus: ['M12 5v14M5 12h14'],
   close: ['M6 6l12 12M18 6L6 18'],
   chevron: ['M9 6l6 6-6 6'],
+  history: ['M3.5 12a8.5 8.5 0 1 0 2.5-6', 'M3.5 4v4h4', 'M12 7.5V12l3 2'],
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;

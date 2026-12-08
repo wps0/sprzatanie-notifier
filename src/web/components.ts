@@ -145,22 +145,33 @@ const STATUS_STYLES: Readonly<Record<TaskStatus, string>> = {
   ),
 };
 
+/** A week that is over: a pending task was simply not done. */
+const MISSED_STYLE = cx(
+  'bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200',
+);
+
 /**
  * The status as text; colour only supports it. `doneKey` names the
  * animation that pops the pill when the task has just been marked done.
+ * In a past week, `pending` reads "Niezrobione".
  */
-export function statusPill(status: TaskStatus, doneKey?: string): HTMLElement {
+export function statusPill(
+  status: TaskStatus,
+  doneKey?: string,
+  past = false,
+): HTMLElement {
+  const missed = past && status === 'pending';
   const pill = h(
     'span',
     {
       class: cx(
         'inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1',
         'text-xs font-semibold',
-        STATUS_STYLES[status],
+        missed ? MISSED_STYLE : STATUS_STYLES[status],
       ),
     },
     status === 'done' && icon('check', 'size-3.5'),
-    STATUS_LABELS[status],
+    missed ? 'Niezrobione' : STATUS_LABELS[status],
   );
   if (status === 'done' && doneKey) {
     animate(pill, doneKey, 'motion-safe:animate-pop', POP_MS);
