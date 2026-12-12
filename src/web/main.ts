@@ -12,12 +12,13 @@ import {
   TOAST_IN_MS,
   trigger,
 } from './motion.ts';
+import {renderHistory} from './views/history.ts';
 import {onboardingStep, renderOnboarding} from './views/onboarding.ts';
 import {renderSchedule} from './views/schedule.ts';
 import {renderSettings} from './views/settings.ts';
 import {renderToday} from './views/today.ts';
 
-type Route = 'today' | 'schedule' | 'settings';
+type Route = 'today' | 'schedule' | 'history' | 'settings';
 
 const TABS: ReadonlyArray<{
   route: Route;
@@ -27,6 +28,7 @@ const TABS: ReadonlyArray<{
 }> = [
   {route: 'today', href: '#/', label: 'Ten tydzień', icon: 'today'},
   {route: 'schedule', href: '#/schedule', label: 'Grafik', icon: 'schedule'},
+  {route: 'history', href: '#/history', label: 'Historia', icon: 'history'},
   {
     route: 'settings',
     href: '#/settings',
@@ -89,7 +91,9 @@ function tabBar(active: Route): HTMLElement {
           'aria-current': selected && 'page',
           class: cx(
             'relative flex min-h-12 flex-col items-center justify-center',
-            'gap-0.5 rounded-full text-xs font-semibold',
+            'gap-0.5 rounded-full font-semibold whitespace-nowrap',
+            // Four labels fit one line each, down to 320 px wide phones.
+            'text-[0.6875rem] min-[400px]:text-xs',
             selected ? 'text-white dark:text-stone-900' : MUTED,
           ),
         },
@@ -238,9 +242,11 @@ function paint(): void {
     const view =
       route === 'schedule'
         ? renderSchedule(model, model.state, render)
-        : route === 'settings'
-          ? renderSettings(model, model.state)
-          : renderToday(model, model.state);
+        : route === 'history'
+          ? renderHistory(model, model.state, render)
+          : route === 'settings'
+            ? renderSettings(model, model.state)
+            : renderToday(model, model.state);
     children.push(h('main', {class: PAGE}, view), tabBar(route));
   }
   if (model.toast) children.push(toast(model.toast));
