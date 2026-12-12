@@ -22,7 +22,6 @@ import {
   confirmDialog,
   MUTED,
   PAGE_TITLE,
-  presenceLegend,
   sectionTitle,
   statusPill,
   SURFACE,
@@ -521,7 +520,6 @@ export function renderToday(model: Model, state: AppState): HTMLElement {
         sectionTitle('Wszyscy w tym tygodniu'),
         progress(state, week),
         everyoneList(model, state, week),
-        presenceLegend(),
       ),
     ),
   );

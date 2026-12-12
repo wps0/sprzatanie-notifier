@@ -8,7 +8,6 @@ import {
   button,
   MUTED,
   PAGE_TITLE,
-  presenceLegend,
   personColor,
   sectionTitle,
   SURFACE,
@@ -288,7 +287,6 @@ export function renderSchedule(
         {class: 'grid grid-cols-1 gap-3'},
         sectionTitle('Cały grafik'),
         legend(state),
-        presenceLegend(),
         table(model, state),
         foldButton(state, rerender),
         hasPast &&
