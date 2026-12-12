@@ -219,7 +219,6 @@ export function renderSettings(model: Model, state: AppState): HTMLElement {
   const leave = async () => {
     const confirmed = await confirmDialog({
       title: 'Wylogować się na tym urządzeniu?',
-      text: 'Aby wrócić, trzeba będzie ponownie wpisać kod mieszkania.',
       confirmLabel: 'Wyloguj',
     });
     if (confirmed) void signOut();
@@ -277,7 +276,7 @@ export function renderSettings(model: Model, state: AppState): HTMLElement {
       h(
         'section',
         {class: 'grid grid-cols-1 gap-3'},
-        sectionTitle('Kiedy przypominać'),
+        sectionTitle('Harmonogram przypomnień'),
         reminders(model),
         h(
           'p',
