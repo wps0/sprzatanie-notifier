@@ -25,6 +25,23 @@ const UPCOMING_WEEKS = 6;
 /** Whether weeks that are already over are listed in the table. */
 let showPast = false;
 
+/** Upcoming weeks shown in the table until it is expanded. */
+const FOLDED_WEEKS = 5;
+
+/** Whether the table lists every upcoming week rather than the next few. */
+let expanded = false;
+
+/** The weeks the table lists, and how many upcoming ones it leaves out. */
+function tableWeeks(state: AppState): {weeks: readonly Week[]; hidden: number} {
+  const past = state.schedule.weeks.filter(week => week.end < state.today);
+  const upcoming = state.schedule.weeks.filter(week => week.end >= state.today);
+  const shown = expanded ? upcoming : upcoming.slice(0, FOLDED_WEEKS);
+  return {
+    weeks: [...(showPast ? past : []), ...shown],
+    hidden: upcoming.length - shown.length,
+  };
+}
+
 function isCurrent(state: AppState, week: Week): boolean {
   return week.start <= state.today && state.today <= week.end;
 }
@@ -85,8 +102,8 @@ const STICKY_COLUMN = cx(
 );
 
 function table(model: Model, state: AppState): HTMLElement {
-  const {tasks, people, weeks} = state.schedule;
-  const visible = weeks.filter(week => showPast || week.end >= state.today);
+  const {tasks, people} = state.schedule;
+  const visible = tableWeeks(state).weeks;
 
   const head = h(
     'tr',
@@ -182,6 +199,24 @@ function legend(state: AppState): HTMLElement {
   );
 }
 
+/** Expands the table to every upcoming week, or folds it back. */
+function foldButton(state: AppState, rerender: () => void): HTMLElement | null {
+  const {hidden} = tableWeeks(state);
+  if (!expanded && hidden === 0) return null;
+  return button(
+    expanded
+      ? `Zwiń do ${FOLDED_WEEKS} tygodni`
+      : `Pokaż kolejne tygodnie (${hidden})`,
+    {
+      variant: 'soft',
+      onclick: () => {
+        expanded = !expanded;
+        rerender();
+      },
+    },
+  );
+}
+
 export function renderSchedule(
   model: Model,
   state: AppState,
@@ -248,6 +283,7 @@ export function renderSchedule(
         sectionTitle('Cały grafik'),
         legend(state),
         table(model, state),
+        foldButton(state, rerender),
         hasPast &&
           button(
             showPast ? 'Ukryj minione tygodnie' : 'Pokaż minione tygodnie',
