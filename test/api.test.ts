@@ -284,3 +284,18 @@ test('CORS is granted only to configured origins', async () => {
   assert.equal(unauthorized.status, 401);
   assert.ok(unauthorized.headers.get('access-control-allow-origin'));
 });
+
+test('state lists who has notifications on, each person once', async () => {
+  const h = await createHarness(WEDNESDAY);
+  const people = async () =>
+    (await api(h, 'GET', '/api/state')).body.subscribedPeople;
+  assert.deepEqual(await people(), []);
+  await subscribe(h, 'Ewa', 'phone');
+  await subscribe(h, 'Ewa', 'laptop');
+  await subscribe(h, 'Ala', 'phone-2');
+  assert.deepEqual(await people(), ['Ala', 'Ewa']);
+  await api(h, 'DELETE', '/api/subscriptions', {endpoint: endpoint('phone')});
+  assert.deepEqual(await people(), ['Ala', 'Ewa'], 'Ewa still has a laptop');
+  await api(h, 'DELETE', '/api/subscriptions', {endpoint: endpoint('laptop')});
+  assert.deepEqual(await people(), ['Ala']);
+});

@@ -8,7 +8,12 @@ import type {
   Week,
 } from '../../shared/types.ts';
 import type {Model} from '../app.ts';
-import {enableNotifications, refreshSheet, setTaskStatus} from '../app.ts';
+import {
+  enableNotifications,
+  hasNotifications,
+  refreshSheet,
+  setTaskStatus,
+} from '../app.ts';
 import {
   avatar,
   banner,
@@ -17,6 +22,7 @@ import {
   confirmDialog,
   MUTED,
   PAGE_TITLE,
+  presenceLegend,
   sectionTitle,
   statusPill,
   SURFACE,
@@ -323,7 +329,9 @@ function everyoneList(model: Model, state: AppState, week: Week) {
         ? ` · oznaczone przez: ${entry.updatedBy}`
         : '';
     const content = [
-      person ? avatar(person, people) : h('span', {class: 'size-10 shrink-0'}),
+      person
+        ? avatar(person, people, undefined, hasNotifications(person))
+        : h('span', {class: 'size-10 shrink-0'}),
       h(
         'span',
         {class: 'min-w-0 flex-1 text-left'},
@@ -513,6 +521,7 @@ export function renderToday(model: Model, state: AppState): HTMLElement {
         sectionTitle('Wszyscy w tym tygodniu'),
         progress(state, week),
         everyoneList(model, state, week),
+        presenceLegend(),
       ),
     ),
   );

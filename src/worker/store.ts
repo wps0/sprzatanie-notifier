@@ -83,6 +83,14 @@ function toSubscription(row: SubscriptionRow): StoredSubscription {
   };
 }
 
+/** Names of people with at least one subscribed device. */
+export async function listSubscribedPeople(db: Database): Promise<string[]> {
+  const {results} = await db
+    .prepare('SELECT DISTINCT person FROM subscriptions ORDER BY person')
+    .all<{person: string}>();
+  return results.map(row => row.person);
+}
+
 export async function listSubscriptions(
   db: Database,
 ): Promise<StoredSubscription[]> {
