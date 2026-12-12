@@ -77,7 +77,6 @@ let toastTimer = 0;
  * before the server's list catches up.
  */
 export function hasNotifications(person: string): boolean {
-  // A state cached by an older version has no list yet.
   const onServer = (model.state?.subscribedPeople ?? []).includes(person);
   return person === model.person ? model.push.subscribed || onServer : onServer;
 }
