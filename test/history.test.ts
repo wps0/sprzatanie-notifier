@@ -37,42 +37,38 @@ function entry(
   return {weekStart, taskKey, status, updatedBy, updatedAt: 0};
 }
 
-test('past weeks, newest first, with who did what', async () => {
+test('past weeks, newest first: who had what and what got done', async () => {
   const state = await stateOn('2026-11-18', [
     entry('2026-11-09', 'smieci', 'done', 'Darek'),
     entry('2026-11-09', 'kuchnia', 'acknowledged', 'Ala'),
+    // Ticked off by someone else: still simply "done".
     entry('2026-11-09', 'lazienka', 'done', 'Bartek'),
     entry('2026-11-02', 'smieci', 'done', 'Ewa'),
     // The current week is not history yet.
     entry('2026-11-16', 'smieci', 'done', 'Celina'),
   ]);
-  const {weeks, people} = buildHistory(state);
+  const history = buildHistory(state);
 
   assert.deepEqual(
-    weeks.map(w => w.week.start),
+    history.weeks.map(w => w.week.start),
     ['2026-11-09', '2026-11-02', '2026-10-26'],
   );
-  const [lastWeek] = weeks;
+  const [lastWeek] = history.weeks;
   assert.equal(lastWeek.total, 4, 'the free slot does not count');
-  assert.equal(lastWeek.done, 2);
+  assert.equal(lastWeek.done, 2, 'acknowledged is not done');
   assert.deepEqual(
-    lastWeek.rows.map(r => [r.task.key, r.person, r.status, r.markedBy]),
+    lastWeek.rows.map(r => [r.task.key, r.person, r.done]),
     [
-      ['smieci', 'Darek', 'done', null],
-      ['lazienka', 'Ewa', 'done', 'Bartek'],
-      ['kuchnia', 'Ala', 'acknowledged', null],
-      ['korytarz-z-butami-ew-tez-z-chodnikiem', 'Bartek', 'pending', null],
-      ['free-6', 'Celina', null, null],
+      ['smieci', 'Darek', true],
+      ['lazienka', 'Ewa', true],
+      ['kuchnia', 'Ala', false],
+      ['korytarz-z-butami-ew-tez-z-chodnikiem', 'Bartek', false],
+      ['free-6', 'Celina', null],
     ],
   );
-
-  assert.deepEqual(people, [
-    {person: 'Ala', done: 0, total: 3},
-    {person: 'Bartek', done: 0, total: 3},
-    {person: 'Celina', done: 0, total: 2},
-    {person: 'Darek', done: 1, total: 2},
-    {person: 'Ewa', done: 2, total: 2},
-  ]);
+  assert.equal(history.done, 3, 'the flat as a whole');
+  assert.equal(history.total, 12);
+  assert.ok(!('people' in history), 'nobody is ranked');
 });
 
 test('weeks older than the status window are left out', async () => {
@@ -84,7 +80,9 @@ test('weeks older than the status window are left out', async () => {
 });
 
 test('no history before the first week has ended', async () => {
-  const {weeks, people} = buildHistory(await stateOn('2026-10-28', []));
-  assert.deepEqual(weeks, []);
-  assert.ok(people.every(p => p.total === 0 && p.done === 0));
+  assert.deepEqual(buildHistory(await stateOn('2026-10-28', [])), {
+    weeks: [],
+    done: 0,
+    total: 0,
+  });
 });

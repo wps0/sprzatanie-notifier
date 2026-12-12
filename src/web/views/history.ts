@@ -1,4 +1,10 @@
-/** @fileoverview "Historia": who did what in past weeks. */
+/**
+ * @fileoverview "Historia": what got done in past weeks, as a flat.
+ *
+ * Blameless on purpose: one summary for the whole flat, no per-person
+ * scores, and a task nobody ticked off reads "Nieodhaczone" in a neutral
+ * colour, because it may well have been done.
+ */
 
 import type {AppState} from '../../shared/types.ts';
 import type {Model} from '../app.ts';
@@ -14,100 +20,154 @@ import {
 } from '../components.ts';
 import {cx, h, icon} from '../dom.ts';
 import {capitalize, formatWeekRange} from '../format.ts';
-import type {History, HistoryWeek, PersonSummary} from '../history.ts';
+import type {History, HistoryRow, HistoryWeek} from '../history.ts';
 import {buildHistory} from '../history.ts';
 
-/** Weeks shown before "Pokaż starsze". */
+/** Weeks listed before "Pokaż starsze". */
 const PAGE_SIZE = 6;
+/** Weeks drawn in the summary chart. */
+const CHART_WEEKS = 12;
 
 /** How many weeks are listed; grows with "Pokaż starsze". */
 let shownWeeks = PAGE_SIZE;
 
-/** "z ostatniego tygodnia", "z ostatnich 6 tygodni". */
-function fromLastWeeks(count: number): string {
-  return count === 1 ? 'z ostatniego tygodnia' : `z ostatnich ${count} tygodni`;
+function shortDate(isoDate: string): string {
+  const [, month, day] = isoDate.split('-');
+  return `${Number(day)}.${month}`;
 }
 
-function summaryRow(
-  summary: PersonSummary,
-  people: readonly string[],
-  me: string | null,
-): HTMLElement {
-  const share = summary.total ? summary.done / summary.total : 0;
-  const fill = h('div', {class: 'h-full rounded-full bg-emerald-500'});
-  fill.style.width = `${Math.round(share * 100)}%`;
+/** One bar per week, oldest on the left; the height is the share done. */
+function chart(history: History): HTMLElement {
+  const weeks = history.weeks.slice(0, CHART_WEEKS).reverse();
   return h(
-    'li',
-    {class: 'flex items-center gap-3 py-2'},
-    avatar(summary.person, people, 'size-9 text-sm'),
-    h(
-      'div',
-      {class: 'min-w-0 flex-1'},
-      h(
-        'div',
-        {class: 'flex items-baseline justify-between gap-2'},
-        h(
-          'span',
-          {class: 'truncate font-semibold'},
-          summary.person === me ? `${summary.person} (Ty)` : summary.person,
+    'div',
+    {class: 'mt-5 flex h-24 items-end gap-1.5', 'aria-hidden': 'true'},
+    ...weeks.map(({week, done, total}) => {
+      const bar = h('div', {
+        class: cx(
+          'w-full rounded-md',
+          done === total
+            ? 'bg-emerald-500'
+            : 'bg-emerald-300 dark:bg-emerald-700',
         ),
-        h(
-          'span',
-          {class: cx('shrink-0 text-sm tabular-nums', MUTED)},
-          `${summary.done} z ${summary.total}`,
-        ),
-      ),
-      h(
+      });
+      // At least a sliver, so an empty week is still visible as a week.
+      bar.style.height = `${Math.max(6, Math.round((done / total) * 100))}%`;
+      return h(
         'div',
         {
-          class: cx(
-            'mt-1.5 h-2 overflow-hidden rounded-full bg-stone-100',
-            'dark:bg-stone-800',
-          ),
-          role: 'progressbar',
-          'aria-label': `${summary.person}: zrobione zadania`,
-          'aria-valuemin': '0',
-          'aria-valuemax': String(summary.total),
-          'aria-valuenow': String(summary.done),
+          class: 'flex h-full min-w-0 flex-1 flex-col justify-end gap-1',
+          title: `${formatWeekRange(week.start, week.end)}: ${done} z ${total}`,
         },
-        fill,
-      ),
-    ),
+        h(
+          'div',
+          {
+            class: cx(
+              'flex flex-1 items-end rounded-md bg-stone-100',
+              'dark:bg-stone-800',
+            ),
+          },
+          bar,
+        ),
+        h(
+          'span',
+          {
+            class: cx(
+              'truncate text-center text-[0.625rem] tabular-nums',
+              MUTED,
+            ),
+          },
+          shortDate(week.start),
+        ),
+      );
+    }),
   );
 }
 
-function summary(history: History, state: AppState, me: string | null) {
-  const {people} = state.schedule;
+function summary(history: History): HTMLElement {
+  const weeks = history.weeks.length;
   return h(
     'section',
     // Stays in view next to the long list of weeks on wider screens.
     {class: 'grid grid-cols-1 gap-3 md:sticky md:top-6'},
-    sectionTitle('Kto ile zrobił'),
+    sectionTitle('Razem'),
     h(
-      'ul',
-      {class: cx(CARD, 'py-3')},
-      ...history.people.map(row => summaryRow(row, people, me)),
+      'div',
+      {class: CARD},
+      h(
+        'p',
+        {class: 'text-3xl font-extrabold tracking-tight tabular-nums'},
+        `${history.done} z ${history.total}`,
+      ),
+      h(
+        'p',
+        {class: MUTED},
+        weeks === 1
+          ? 'zadań odhaczonych w ostatnim tygodniu'
+          : `zadań odhaczonych w ostatnich ${weeks} tygodniach`,
+      ),
+      chart(history),
     ),
     h(
       'p',
       {class: cx('px-1 text-sm', MUTED)},
-      `Zrobione zadania ${fromLastWeeks(history.weeks.length)}. ` +
-        'Wolne tygodnie się nie liczą.',
+      'Liczą się tylko odhaczone zadania — część nieodhaczonych pewnie ' +
+        'też została zrobiona.',
     ),
   );
 }
 
-function weekCard(entry: HistoryWeek, state: AppState, me: string | null) {
+function notTicked(): HTMLElement {
+  return h(
+    'span',
+    {
+      class: cx(
+        'inline-flex shrink-0 items-center rounded-full px-2.5 py-1',
+        'text-xs font-semibold',
+        'bg-stone-100 text-stone-500 dark:bg-stone-800 dark:text-stone-400',
+      ),
+    },
+    'Nieodhaczone',
+  );
+}
+
+function row(entry: HistoryRow, state: AppState, me: string | null) {
   const {people} = state.schedule;
+  const who = entry.person ? (entry.person === me ? 'Ty' : entry.person) : '';
+  return h(
+    'li',
+    {
+      class: cx(
+        'flex items-center gap-3 px-4 py-2.5',
+        entry.done === null && 'opacity-60',
+      ),
+    },
+    entry.person
+      ? avatar(entry.person, people, 'size-8 text-xs')
+      : h('span', {class: 'size-8 shrink-0'}),
+    h(
+      'span',
+      {class: 'min-w-0 flex-1'},
+      h(
+        'span',
+        {class: 'block truncate text-sm font-semibold'},
+        entry.task.free ? 'Wolne' : capitalize(entry.task.title),
+      ),
+      h('span', {class: cx('block truncate text-xs', MUTED)}, who),
+    ),
+    entry.done === true && statusPill('done'),
+    entry.done === false && notTicked(),
+  );
+}
+
+function weekCard(entry: HistoryWeek, state: AppState, me: string | null) {
   const complete = entry.done === entry.total;
   return h(
     'article',
     {class: cx(SURFACE, 'overflow-hidden')},
     h(
       'header',
-      {
-        class: cx('flex items-center justify-between gap-3 px-4 pt-4 pb-2'),
-      },
+      {class: 'flex items-center justify-between gap-3 px-4 pt-4 pb-2'},
       h(
         'h3',
         {class: 'font-bold'},
@@ -131,37 +191,7 @@ function weekCard(entry: HistoryWeek, state: AppState, me: string | null) {
     h(
       'ul',
       {class: 'divide-y divide-stone-100 dark:divide-stone-800'},
-      ...entry.rows.map(row => {
-        const who = row.person
-          ? row.person === me
-            ? 'Ty'
-            : row.person
-          : 'Nikt';
-        const note = row.markedBy ? ` · oznaczone przez: ${row.markedBy}` : '';
-        return h(
-          'li',
-          {
-            class: cx(
-              'flex items-center gap-3 px-4 py-2.5',
-              row.status === null && 'opacity-60',
-            ),
-          },
-          row.person
-            ? avatar(row.person, people, 'size-8 text-xs')
-            : h('span', {class: 'size-8 shrink-0'}),
-          h(
-            'span',
-            {class: 'min-w-0 flex-1'},
-            h(
-              'span',
-              {class: 'block truncate text-sm font-semibold'},
-              row.task.free ? 'Wolne' : capitalize(row.task.title),
-            ),
-            h('span', {class: cx('block truncate text-xs', MUTED)}, who + note),
-          ),
-          row.status && statusPill(row.status, undefined, true),
-        );
-      }),
+      ...entry.rows.map(item => row(item, state, me)),
     ),
   );
 }
@@ -172,11 +202,10 @@ export function renderHistory(
   rerender: () => void,
 ): HTMLElement {
   const history = buildHistory(state);
-  const me = model.person;
   const header = h(
     'header',
     {},
-    h('p', {class: cx('font-medium', MUTED)}, 'Kto co zrobił'),
+    h('p', {class: cx('font-medium', MUTED)}, 'Minione tygodnie'),
     h('h1', {class: PAGE_TITLE}, 'Historia'),
   );
   if (history.weeks.length === 0) {
@@ -211,12 +240,12 @@ export function renderHistory(
           'md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:gap-6',
         ),
       },
-      summary(history, state, me),
+      summary(history),
       h(
         'section',
         {class: 'grid grid-cols-1 gap-3'},
-        sectionTitle('Minione tygodnie'),
-        ...visible.map(entry => weekCard(entry, state, me)),
+        sectionTitle('Tydzień po tygodniu'),
+        ...visible.map(entry => weekCard(entry, state, model.person)),
         hidden > 0 &&
           button(`Pokaż starsze (${hidden})`, {
             variant: 'ghost',

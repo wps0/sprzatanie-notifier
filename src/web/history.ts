@@ -1,90 +1,68 @@
 /**
- * @fileoverview Who did what in past weeks. Pure functions over the app
- * state, so they can be tested without a browser.
+ * @fileoverview What got done in past weeks, as a flat. Pure functions over
+ * the app state, so they can be tested without a browser.
+ *
+ * The history is blameless by design: it counts what was ticked off, for the
+ * whole flat, and never ranks people or labels anyone's task as failed. A
+ * task nobody ticked off may well have been done.
  */
 
-import type {
-  AppState,
-  Task,
-  TaskStatus,
-  TaskStatusEntry,
-  Week,
-} from '../shared/types.ts';
+import type {AppState, Task, TaskStatusEntry, Week} from '../shared/types.ts';
 
 /** One task of one past week. */
 export interface HistoryRow {
   readonly task: Task;
   readonly person: string | null;
-  /** Null for free slots, which have no status. */
-  readonly status: TaskStatus | null;
-  /** Who set the status, when it was someone other than the assignee. */
-  readonly markedBy: string | null;
+  /** Whether it was ticked off as done; null for free slots. */
+  readonly done: boolean | null;
 }
 
 export interface HistoryWeek {
   readonly week: Week;
   readonly rows: readonly HistoryRow[];
   readonly done: number;
-  /** Tasks that had to be done (free slots excluded). */
-  readonly total: number;
-}
-
-export interface PersonSummary {
-  readonly person: string;
-  readonly done: number;
+  /** Tasks of the week (free slots excluded). */
   readonly total: number;
 }
 
 export interface History {
   /** Newest first. */
   readonly weeks: readonly HistoryWeek[];
-  /** In the order of the sheet. */
-  readonly people: readonly PersonSummary[];
+  /** Ticked-off tasks over all weeks, for the whole flat. */
+  readonly done: number;
+  readonly total: number;
 }
 
-/**
- * Past weeks (ended before today) for which statuses are known, newest
- * first, with a per-person tally over all of them.
- */
+/** Past weeks (ended before today) for which statuses are known. */
 export function buildHistory(state: AppState): History {
   const byKey = new Map<string, TaskStatusEntry>();
   for (const entry of state.statuses) {
     byKey.set(`${entry.weekStart}|${entry.taskKey}`, entry);
   }
-  const {tasks, people} = state.schedule;
+  const {tasks} = state.schedule;
   const weeks = state.schedule.weeks
     .filter(week => week.end < state.today && week.start >= state.statusesSince)
     .slice()
     .reverse()
-    .map(week => {
-      const rows = tasks.map((task, index): HistoryRow => {
-        const person = week.assignees[index] ?? null;
-        if (task.free) return {task, person, status: null, markedBy: null};
-        const entry = byKey.get(`${week.start}|${task.key}`);
-        const markedBy =
-          entry && entry.updatedBy !== person ? entry.updatedBy : null;
-        return {task, person, status: entry?.status ?? 'pending', markedBy};
-      });
-      const due = rows.filter(row => row.status !== null);
+    .map((week): HistoryWeek => {
+      const rows = tasks.map((task, index): HistoryRow => ({
+        task,
+        person: week.assignees[index] ?? null,
+        done: task.free
+          ? null
+          : byKey.get(`${week.start}|${task.key}`)?.status === 'done',
+      }));
+      const due = rows.filter(row => row.done !== null);
       return {
         week,
         rows,
-        done: due.filter(row => row.status === 'done').length,
+        done: due.filter(row => row.done).length,
         total: due.length,
       };
     });
-
-  const tally = new Map(people.map(person => [person, {done: 0, total: 0}]));
-  for (const {rows} of weeks) {
-    for (const row of rows) {
-      const count = row.person ? tally.get(row.person) : undefined;
-      if (!count || row.status === null) continue;
-      count.total++;
-      if (row.status === 'done') count.done++;
-    }
-  }
   return {
     weeks,
-    people: people.map(person => ({person, ...tally.get(person)!})),
+    done: weeks.reduce((sum, week) => sum + week.done, 0),
+    total: weeks.reduce((sum, week) => sum + week.total, 0),
   };
 }
