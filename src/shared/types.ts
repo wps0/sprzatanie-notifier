@@ -78,6 +78,8 @@ export interface AppState {
   readonly statuses: readonly TaskStatusEntry[];
   readonly vapidPublicKey: string;
   readonly defaultRules: readonly ReminderRule[];
+  /** People with at least one device subscribed to notifications. */
+  readonly subscribedPeople: readonly string[];
 }
 
 export interface PrefsResponse {

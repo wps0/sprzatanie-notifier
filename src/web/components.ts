@@ -108,12 +108,17 @@ export function personColor(person: string, people: readonly string[]): string {
   return PERSON_COLORS[index % PERSON_COLORS.length];
 }
 
+/**
+ * A person's initials in their colour. With `subscribed` set, a dot in the
+ * corner shows whether they have notifications on (green) or not (grey).
+ */
 export function avatar(
   person: string,
   people: readonly string[],
   size = 'size-10 text-sm',
+  subscribed?: boolean,
 ): HTMLElement {
-  return h(
+  const circle = h(
     'span',
     {
       class: cx(
@@ -124,6 +129,57 @@ export function avatar(
       'aria-hidden': 'true',
     },
     initials(person),
+  );
+  if (subscribed === undefined) return circle;
+  return h(
+    'span',
+    {class: 'relative inline-flex shrink-0'},
+    circle,
+    h('span', {
+      class: cx(
+        // Scales with the avatar: about a third of its size.
+        'absolute -right-px -bottom-px size-[34%] min-h-2 min-w-2 rounded-full',
+        'ring-2',
+        'ring-white dark:ring-stone-900',
+        subscribed ? 'bg-emerald-500' : 'bg-stone-300 dark:bg-stone-600',
+      ),
+      role: 'img',
+      'aria-label': subscribed ? 'Powiadomienia włączone' : 'Bez powiadomień',
+      title: subscribed ? 'Powiadomienia włączone' : 'Bez powiadomień',
+    }),
+  );
+}
+
+/** A one-line key for the notification dots next to avatars. */
+export function presenceLegend(): HTMLElement {
+  const dot = (on: boolean) =>
+    h('span', {
+      class: cx(
+        'inline-block size-2.5 rounded-full',
+        on ? 'bg-emerald-500' : 'bg-stone-300 dark:bg-stone-600',
+      ),
+      'aria-hidden': 'true',
+    });
+  return h(
+    'p',
+    {
+      class: cx(
+        'flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-xs',
+        MUTED,
+      ),
+    },
+    h(
+      'span',
+      {class: 'inline-flex items-center gap-1.5'},
+      dot(true),
+      'ma włączone powiadomienia',
+    ),
+    h(
+      'span',
+      {class: 'inline-flex items-center gap-1.5'},
+      dot(false),
+      'bez powiadomień',
+    ),
   );
 }
 

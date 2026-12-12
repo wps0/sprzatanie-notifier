@@ -2,12 +2,13 @@
 
 import type {AppState, Week} from '../../shared/types.ts';
 import type {Model} from '../app.ts';
-import {refreshSheet} from '../app.ts';
+import {hasNotifications, refreshSheet} from '../app.ts';
 import {
   avatar,
   button,
   MUTED,
   PAGE_TITLE,
+  presenceLegend,
   personColor,
   sectionTitle,
   SURFACE,
@@ -175,7 +176,12 @@ function legend(state: AppState): HTMLElement {
       h(
         'li',
         {class: 'flex items-center gap-2 text-sm font-medium'},
-        avatar(person, people, 'size-6 text-[0.65rem]'),
+        avatar(
+          person,
+          people,
+          'size-6 text-[0.65rem]',
+          hasNotifications(person),
+        ),
         person,
       ),
     ),
@@ -247,6 +253,7 @@ export function renderSchedule(
         {class: 'grid grid-cols-1 gap-3'},
         sectionTitle('Cały grafik'),
         legend(state),
+        presenceLegend(),
         table(model, state),
         hasPast &&
           button(

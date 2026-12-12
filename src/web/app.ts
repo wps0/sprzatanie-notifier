@@ -72,6 +72,16 @@ let installPrompt: InstallPromptEvent | null = null;
 let stateLoadedAt = 0;
 let toastTimer = 0;
 
+/**
+ * Whether a person has notifications on. For me, this device counts at once,
+ * before the server's list catches up.
+ */
+export function hasNotifications(person: string): boolean {
+  // A state cached by an older version has no list yet.
+  const onServer = (model.state?.subscribedPeople ?? []).includes(person);
+  return person === model.person ? model.push.subscribed || onServer : onServer;
+}
+
 export function getModel(): Model {
   return model;
 }
@@ -360,6 +370,8 @@ export async function enableNotifications(): Promise<void> {
     await syncSubscription(true);
     await sendTest();
   });
+  // Others' view of who has notifications on comes from the server.
+  await loadState();
 }
 
 async function sendTest(): Promise<void> {
@@ -392,6 +404,7 @@ export async function disableNotifications(): Promise<void> {
       await api.removeSubscription(model.code, endpoint);
     }
   });
+  await loadState();
 }
 
 export async function loadPrefs(): Promise<void> {

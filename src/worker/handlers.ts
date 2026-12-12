@@ -25,6 +25,7 @@ import {
   getMeta,
   getRules,
   listStatuses,
+  listSubscribedPeople,
   loadSchedule,
   setRules,
   setStatus,
@@ -118,6 +119,7 @@ export async function getState(env: Env, deps: Deps): Promise<AppState> {
     statuses: await recentStatuses(env, deps),
     vapidPublicKey: env.VAPID_PUBLIC_KEY,
     defaultRules: DEFAULT_RULES,
+    subscribedPeople: await listSubscribedPeople(env.DB),
   };
 }
 
