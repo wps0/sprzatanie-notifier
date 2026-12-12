@@ -108,12 +108,6 @@ function summary(history: History): HTMLElement {
       ),
       chart(history),
     ),
-    h(
-      'p',
-      {class: cx('px-1 text-sm', MUTED)},
-      'Liczą się tylko odhaczone zadania — część nieodhaczonych pewnie ' +
-        'też została zrobiona.',
-    ),
   );
 }
 
