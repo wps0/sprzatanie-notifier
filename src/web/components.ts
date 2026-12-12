@@ -212,7 +212,8 @@ export function sectionTitle(text: string): HTMLElement {
 
 export interface ConfirmOptions {
   readonly title: string;
-  readonly text: string;
+  /** Optional explanation under the title. */
+  readonly text?: string;
   readonly confirmLabel: string;
 }
 
@@ -233,7 +234,9 @@ export function confirmDialog(options: ConfirmOptions): Promise<boolean> {
     };
     dialog.append(
       h('h2', {class: 'text-xl font-bold tracking-tight'}, options.title),
-      h('p', {class: cx('mt-2', MUTED)}, options.text),
+      ...(options.text
+        ? [h('p', {class: cx('mt-2', MUTED)}, options.text)]
+        : []),
       h(
         'div',
         {class: 'mt-6 grid grid-cols-2 gap-3'},
