@@ -162,28 +162,6 @@ export function avatar(
   return h('span', {class: 'relative inline-flex shrink-0'}, circle, badge);
 }
 
-/** A one-line key for the bells next to avatars. */
-export function presenceLegend(): HTMLElement {
-  const entry = (on: boolean, text: string) =>
-    h(
-      'span',
-      {class: 'inline-flex items-center gap-1.5'},
-      bellBadge(on, 'size-4'),
-      text,
-    );
-  return h(
-    'p',
-    {
-      class: cx(
-        'flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-xs',
-        MUTED,
-      ),
-    },
-    entry(true, 'ma włączone powiadomienia'),
-    entry(false, 'bez powiadomień'),
-  );
-}
-
 const STATUS_LABELS: Readonly<Record<TaskStatus, string>> = {
   pending: 'Do zrobienia',
   acknowledged: 'Przyjęte',
