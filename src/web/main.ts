@@ -77,6 +77,10 @@ function tabBar(active: Route): HTMLElement {
         'p-1.5 lg:max-w-lg',
         'shadow-xl shadow-stone-900/10 ring-1 ring-stone-200/80',
         'backdrop-blur-xl dark:bg-stone-900/85 dark:ring-stone-800',
+        // Named on the blurred element itself: a view-transition name makes an
+        // element a backdrop root, which would hide the page from the blur of
+        // anything inside it.
+        '[view-transition-name:tab-bar]',
       ),
     },
     indicator,
@@ -117,7 +121,6 @@ function tabBar(active: Route): HTMLElement {
       class: cx(
         'fixed inset-x-0 bottom-0 z-20 px-5',
         'pb-[calc(env(safe-area-inset-bottom)+0.75rem)]',
-        '[view-transition-name:tab-bar]',
       ),
       'aria-label': 'Główna nawigacja',
     },
